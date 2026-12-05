@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ラブホ？ふつうのホテル？ 判別クイズ</title>
+<style>
+:root{--pk:#ff4fa3;--bl:#3fa9ff;--bg:#15101c}
+*{box-sizing:border-box}
+html,body{overscroll-behavior:none}
+body{margin:0;background:radial-gradient(ellipse at top,#2c1d3a,var(--bg) 70%);color:#eee;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;justify-content:center}
+#app{width:100%;max-width:560px;padding:18px 14px 40px}
+h1{text-align:center;font-size:26px;margin:20px 0 6px;line-height:1.4}
+h1 .a{color:var(--pk);text-shadow:0 0 10px var(--pk)}h1 .b{color:var(--bl);text-shadow:0 0 10px var(--bl)}
+.sub{text-align:center;color:#bbb;line-height:1.8;font-size:14px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;color:#fff;background:#3a2d48}
+button:active{transform:scale(.97)}
+.big{display:block;margin:24px auto;font-size:20px;padding:14px 40px;background:linear-gradient(90deg,var(--pk),var(--bl))}
+.top{display:flex;justify-content:space-between;color:#aaa;font-size:14px;margin-bottom:10px}
+.card{background:#211830;border:1px solid #3d2d52;border-radius:16px;padding:16px;box-shadow:0 8px 30px #0008}
+.sign{border-radius:12px;padding:16px 10px;text-align:center;font-weight:bold;font-size:24px;letter-spacing:.06em;margin-bottom:12px;background:#0d0912;border:2px solid #444;line-height:1.3}
+.sign small{display:block;font-size:12px;font-weight:normal;color:#aaa;letter-spacing:0;margin-top:4px}
+.clues{margin:0;padding:0;list-style:none}
+.clues li{padding:9px 10px 9px 30px;border-bottom:1px dashed #3d2d52;position:relative;line-height:1.6;font-size:15px}
+.clues li:before{content:"▸";position:absolute;left:10px;color:#d9b3ff}
+.clues li:last-child{border-bottom:0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.choices button{font-size:18px;padding:16px 6px;line-height:1.3}
+.cl{background:linear-gradient(#ff6fb5,#d63384)}.cn{background:linear-gradient(#55b6ff,#1f6fc0)}
+.res{margin-top:14px;border-radius:12px;padding:12px 14px;line-height:1.75;font-size:14.5px;display:none}
+.res.ok{background:#1d3a2a;border:1px solid #3fbf73}.res.ng{background:#3a1d26;border:1px solid #e0556f}
+.res b.h{font-size:18px;display:block;margin-bottom:4px}
+.next{display:block;margin:12px auto 0;background:#5a4472}
+.final{text-align:center}
+.final .score{font-size:56px;font-weight:bold;margin:10px 0}
+.final .rank{font-size:22px;color:#ffd36b;margin-bottom:8px}
+.log{text-align:left;font-size:13.5px;margin-top:14px}
+.log div{padding:5px 0;border-bottom:1px dashed #3d2d52}
+.note{color:#888;font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+</style></head><body><div id="app"></div>
+<script>
+// L = ラブホ, N = ふつうのホテル
+const Q=[
+{n:"HOTEL Cherie",s:"pink",a:"L",c:["料金表に「ご休憩 3時間 ¥3,980〜」","「ご宿泊 21:00〜翌11:00」","駐車場の入口にビラビラのカーテン"],e:"「休憩」の時間貸し＋車のナンバーを隠すカーテンは王道のラブホ要素。"},
+{n:"ステイイン 駅前",s:"blue",a:"N",c:["シングル ¥6,800（朝食付き）","チェックイン 15:00 / アウト 10:00","1階にコインランドリーと電子レンジ"],e:"朝食付き・ランドリー・1人料金。典型的なビジネスホテル。"},
+{n:"ホテル シャトー・ド・ルミエール",s:"pink",a:"L",c:["お城みたいな外観、屋根にとんがり塔","国道沿い・インターチェンジから3分","「当ホテルはご予約を承っておりません」"],e:"お城外観・IC近く・予約不可の三点セット。郊外ラブホあるある。"},
+{n:"リバーサイドホテル 中洲",s:"blue",a:"N",c:["「デイユースプラン 10:00〜16:00 ¥4,500」","フロントで名前と住所を記入","1名様からご利用いただけます"],e:"デイユース（昼の時間貸し）は普通のホテルにもある引っかけ。宿泊者名簿の記入は旅館業法上の義務。"},
+{n:"HOTEL & SPA AQUA",s:"pink",a:"L",c:["ロビーに部屋の写真が光るパネル","ボタンを押すとその部屋のランプが消える","フロントは小窓で、スタッフの顔は見えない"],e:"部屋選択パネル＋顔の見えない受付は、ラブホ特有のシステム。"},
+{n:"グランドホテル 港",s:"blue",a:"N",c:["館内に結婚式場とチャペル","宴会場「鳳凰の間」","空港シャトルバスあり"],e:"チャペルで迷わせたかったけど、宴会場・送迎バスはシティホテルの特徴。"},
+{n:"Hotel BALI RESORT",s:"pink",a:"L",c:["部屋にジェットバス・岩盤浴・カラオケ","マッサージチェアとプロジェクター","料金は「1部屋あたり」の表示"],e:"「1室あたり」の料金と過剰な設備がラブホっぽさ。普通のホテルは「1人あたり」が多い。"},
+{n:"カプセルイン 新宿",s:"blue",a:"N",c:["男性専用フロアあり","大浴場・サウナ付き","「1泊 ¥3,900」"],e:"カプセルホテル。安いけど休憩じゃなくて1人1泊。"},
+{n:"HOTEL Tiara",s:"pink",a:"L",c:["「女子会プランはじめました」","「18歳未満の方のご利用はお断りします」","部屋の窓が小さくて、外がほとんど見えない"],e:"女子会プランで油断させる系。年齢制限と開かない窓で確定。"},
+{n:"ホテル サンライズ 駅南",s:"blue",a:"N",c:["客室の窓は開かない","チェックアウトは自動精算機","フロントは無人チェックイン機"],e:"引っかけ！最近は普通のホテルも無人チェックイン・自動精算が増えてる。宿泊予約サイトにも普通に載ってる。"},
+{n:"HOTEL 555",s:"pink",a:"L",c:["名前が数字だけ","看板に「SERVICE TIME 5:00〜18:00」","「フリータイム ¥4,800」"],e:"サービスタイム・フリータイムはラブホ用語。"},
+{n:"湯の宿 しらさぎ",s:"blue",a:"N",c:["夕食は部屋食の会席料理","仲居さんがお茶をいれてくれる","「1泊2食付き おひとり様 ¥18,000」"],e:"旅館。「おひとり様」料金はふつうの宿。"},
+{n:"Hotel Wing Garden",s:"blue",a:"N",c:["「ビジネス・観光の拠点に」","会議室の貸し出しあり","連泊の方は清掃なしでエコ特典"],e:"会議室・エコ連泊はビジネスホテル。名前の英語っぽさに騙されんといて。"},
+{n:"HOTEL PASHA",s:"pink",a:"L",c:["清算は部屋のエアシューターで","客室の入口ドアの上でランプが点滅","「延長 30分 ¥800」"],e:"エアシューター精算・延長料金はラブホの特徴。"},
+{n:"ホテル ロードイン 郊外",s:"blue",a:"N",c:["国道沿い・IC近く","大型車も停められる広い駐車場","無料の朝食バイキング"],e:"国道沿いでもラブホとは限らへん。朝食バイキング・大型車OKはロードサイドのビジネスホテル。"},
+{n:"Hotel L'amour",s:"pink",a:"L",c:["「ご休憩 最大5時間」","駐車場から直接部屋に入れるモーテル式","受付カウンターなし"],e:"ガレージ直結のモーテル型。人に会わずに入れる造り。"},
+{n:"ホテル APEX 駅前タワー",s:"blue",a:"N",c:["客室は11㎡でベッドが部屋の大半","大浴場あり","社長っぽい人の写真がロビーに"],e:"狭い・大浴場・ロビーの写真。都市型ビジネスホテルっぽさ全開。"},
+{n:"レジャーホテル Lien",s:"pink",a:"L",c:["届け出は「ホテル」（旅館業法）だけ","でも「休憩 2時間 ¥3,000」","部屋選択パネルあり"],e:"いわゆるレジャーホテル。法律上はホテルでも、使われ方はほぼラブホ。ここではラブホ扱いで。"},
+{n:"ホテル ニューオーシャン",s:"blue",a:"N",c:["ロビーに日本庭園","ベルボーイが荷物を運んでくれる","アフタヌーンティーが人気"],e:"高級シティホテル。"},
+{n:"HOTEL Dolce",s:"pink",a:"L",c:["アメニティが山ほど（コスメ・入浴剤・ヘアアイロン）","「コスプレ衣装 無料レンタル」","料金表が「平日」「休前日」で分かれてる"],e:"コスプレ貸出と休前日料金はラブホらしさ全開。"}
+];
+const RANK=[[10,"ラブホ鑑定士（特級）🏩"],[8,"夜の街の案内人"],[6,"そこそこ詳しい人"],[4,"純粋な旅人"],[0,"ホテルはホテルやろ派"]];
+const N=10;let qs=[],i=0,score=0,log=[];
+const app=document.getElementById("app");
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
+function esc(t){return t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function title(){app.innerHTML=`<h1><span class="a">ラブホ</span>？<br><span class="b">ふつうのホテル</span>？</h1>
+<p class="sub">看板や料金表、館内のようすを見て<br>ラブホテルか、ふつうのホテルかを当ててな。<br>全${N}問。引っかけもあるで🐯</p>
+<button class="big" id="go">はじめる</button>
+<p class="note">ホテル名はすべて架空です。<br>違いのポイント：ラブホは旅館業法＋風営法、ふつうのホテルは旅館業法だけ。</p>`;
+document.getElementById("go").onclick=start}
+function start(){qs=shuffle(Q.slice()).slice(0,N);i=0;score=0;log=[];show()}
+function show(){const q=qs[i];
+app.innerHTML=`<div class="top"><span>第 ${i+1} / ${N} 問</span><span>正解 ${score}</span></div>
+<div class="card"><div class="sign" style="color:#ffe9a8;text-shadow:0 0 8px #ffcf4d">${esc(q.n)}<small>このホテルは…？</small></div>
+<ul class="clues">${q.c.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+<div class="choices"><button class="cl" data-a="L">🏩 ラブホ</button><button class="cn" data-a="N">🏨 ふつうのホテル</button></div>
+<div class="res" id="res"></div></div>`;
+app.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>answer(b.dataset.a))}
+function answer(a){const q=qs[i],ok=a===q.a;if(ok)score++;log.push([q.n,ok]);
+app.querySelectorAll(".choices button").forEach(b=>{b.disabled=true;b.style.opacity=b.dataset.a===q.a?1:.35});
+const r=document.getElementById("res");r.className="res "+(ok?"ok":"ng");r.style.display="block";
+r.innerHTML=`<b class="h">${ok?"⭕ 正解！":"❌ ざんねん"}　答え：${q.a==="L"?"ラブホ":"ふつうのホテル"}</b>${esc(q.e)}<button class="next" id="nx">${i+1<N?"次へ":"結果を見る"}</button>`;
+document.getElementById("nx").onclick=()=>{i++;i<N?show():end()};r.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function end(){const rk=RANK.find(r=>score>=r[0])[1];
+app.innerHTML=`<div class="card final"><div>結果</div><div class="score">${score} / ${N}</div><div class="rank">${rk}</div>
+<div class="log">${log.map(([n,ok])=>`<div>${ok?"⭕":"❌"} ${esc(n)}</div>`).join("")}</div>
+<button class="big" id="again">もう一回</button></div>`;document.getElementById("again").onclick=start}
+title();
+</script></body></html>
